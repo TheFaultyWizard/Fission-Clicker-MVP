@@ -1,0 +1,54 @@
+[
+  {
+    "id": "extraActivePoints",
+    "name": "extra active points",
+    "description": "more targets show up on the grid at once. 3 tiers.",
+    "maxLevel": 3,
+    "costs": { "electrons": { "base": 10, "growth": 5 } },
+    "effects": [ { "stat": "activePointCount", "mode": "add", "perLevel": 1 } ],
+    "valueLabel": "active points"
+  },
+  {
+    "id": "electronBooster",
+    "name": "electron booster",
+    "description": "doubles the electrons you get from every click.",
+    "maxLevel": 5,
+    "costs": { "electrons": { "base": 25, "growth": 3 } },
+    "effects": [ { "stat": "electronsPerClick", "mode": "multiply", "perLevel": 2 } ],
+    "valueLabel": "electrons per click"
+  },
+  {
+    "id": "neutronEnabler",
+    "name": "neutron enabler",
+    "description": "every click also gives you neutrons.",
+    "maxLevel": 5,
+    "costs": { "electrons": { "base": 60, "growth": 3 } },
+    "effects": [ { "stat": "neutronsPerClick", "mode": "add", "perLevel": 1 } ],
+    "valueLabel": "neutrons per click"
+  },
+  {
+    "id": "protonEnabler",
+    "name": "proton enabler",
+    "description": "every click also gives protons, and each level gives more than the last (1, 3, 6, 10).",
+    "maxLevel": 4,
+    "costs": { "neutrons": { "base": 15, "growth": 2.5 } },
+    "script": [
+      "Stats.AddFlat(StatIds.ProtonsPerClick, Level * (Level + 1) / 2);"
+    ],
+    "valueStat": "protonsPerClick",
+    "valueLabel": "protons per click"
+  },
+  {
+    "id": "expandedGrid",
+    "name": "expanded grid",
+    "description": "the grid grows from 10x10 to 11x11. this one is routed to a c# handler in Upgrades.cs.",
+    "maxLevel": 1,
+    "costs": {
+      "electrons": { "base": 500 },
+      "neutrons": { "base": 40 }
+    },
+    "handler": "expandedGrid",
+    "valueStat": "gridSize",
+    "valueLabel": "grid size"
+  }
+]

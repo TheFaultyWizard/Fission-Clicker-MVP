@@ -1,8 +1,36 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model FissionClickerMVP.Models.GameViewModel
+@{
+    ViewData["Title"] = "play";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+@* the page is a 3x2 layout, the game lives in the top left sixth *@
+<div id="page" data-initial-snapshot="@Model.InitialSnapshotJson">
+
+    <section id="left-third">
+        <div id="game-area">
+            <div id="currency-bar" class="bar"></div>
+            <div id="anti-currency-bar" class="bar" hidden></div>
+            <div id="event-bar" class="bar thin-bar"></div>
+            <div id="grid-holder">
+                <div id="grid"></div>
+            </div>
+        </div>
+        <div id="left-bottom"></div>
+    </section>
+
+    <section id="middle-third"></section>
+
+    <section id="right-third">
+        <div id="right-top"></div>
+        <div id="right-bottom">
+            <div id="upgrade-list"></div>
+        </div>
+    </section>
+
 </div>
+
+<div id="tooltip" hidden></div>
+
+@section Scripts {
+    <script src="~/js/game.js" asp-append-version="true"></script>
+}

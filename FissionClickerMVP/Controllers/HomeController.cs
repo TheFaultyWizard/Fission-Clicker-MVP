@@ -1,14 +1,28 @@
 using FissionClickerMVP.Models;
+using FissionClickerMVP.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
+using System.Text.Json;
 
 namespace FissionClickerMVP.Controllers
 {
     public class HomeController : Controller
     {
+        private readonly GameService gameService;
+
+        public HomeController(GameService gameService)
+        {
+            this.gameService = gameService;
+        }
+
         public IActionResult Index()
         {
-            return View();
+            // the first snapshot rides along in the page so there is no loading flash
+            var snapshotJson = JsonSerializer.Serialize(
+                gameService.GetSnapshot(),
+                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+            return View(new GameViewModel { InitialSnapshotJson = snapshotJson });
         }
 
         public IActionResult Privacy()

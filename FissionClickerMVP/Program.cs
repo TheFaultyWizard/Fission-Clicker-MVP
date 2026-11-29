@@ -1,15 +1,24 @@
+using FissionClickerMVP.Services;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+// add services to the container
 builder.Services.AddControllersWithViews();
+
+// game services, register an irewardmodifier here to inject into scoring
+builder.Services.AddSingleton<UpgradeLibrary>();
+builder.Services.AddSingleton<ScoringService>();
+builder.Services.AddSingleton<GameService>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// build the game now so a broken upgrade file fails on startup, not on the first click
+app.Services.GetRequiredService<GameService>();
+
+// configure the http request pipeline
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 
