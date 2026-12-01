@@ -35,38 +35,40 @@ namespace FissionClickerMVP.Services
             }
         }
 
-        public GameSnapshot ClickCell(int column, int row)
+        public GameSnapshot ActivateCell(int column, int row)
         {
-            lock (stateLock)
+            var clickedPoint = new GridPoint(column, row);
+            var hitIndex = gameState.ActivePoints.IndexOf(clickedPoint);
+
+            // clicking an empty cell does nothing
+            if (hitIndex >= 0)
             {
-                var clickedPoint = new GridPoint(column, row);
-                var hitIndex = gameState.ActivePoints.IndexOf(clickedPoint);
+                var rewards = scoringService.CalculateClickReward(currentStats);
+                var rewardTexts = new List<string>();
 
-                // clicking an empty cell does nothing
-                if (hitIndex >= 0)
+                foreach (var rewardEntry in rewards.OrderBy(entry => entry.Key))
                 {
-                    var rewards = scoringService.CalculateClickReward(currentStats);
-                    var rewardTexts = new List<string>();
+                    gameState.CurrencyAmounts[rewardEntry.Key] =
+                        gameState.CurrencyAmounts[rewardEntry.Key] + rewardEntry.Value;
 
-                    foreach (var rewardEntry in rewards.OrderBy(entry => entry.Key))
-                    {
-                        gameState.CurrencyAmounts[rewardEntry.Key] =
-                            gameState.CurrencyAmounts[rewardEntry.Key] + rewardEntry.Value;
-
-                        rewardTexts.Add($"+{NumberFormatter.Format(rewardEntry.Value)} {CurrencyGroups.GetLabel(rewardEntry.Key)}");
-                    }
-
-                    gameState.ActivePoints.RemoveAt(hitIndex);
-                    FillActivePoints(clickedPoint);
-
-                    if (rewardTexts.Count > 0)
-                    {
-                        AddRecentEvent(string.Join(", ", rewardTexts));
-                    }
+                    rewardTexts.Add($"+{NumberFormatter.Format(rewardEntry.Value)} {CurrencyGroups.GetLabel(rewardEntry.Key)}");
                 }
 
-                return BuildSnapshot();
+                gameState.ActivePoints.RemoveAt(hitIndex);
+                FillActivePoints(clickedPoint);
+
+                if (rewardTexts.Count > 0)
+                {
+                    AddRecentEvent(string.Join(", ", rewardTexts));
+                }
             }
+
+            return BuildSnapshot();
+        }
+             
+        public GameSnapshot ClickCell(int column, int row)
+        {
+            return ActivateCell(column, row);
         }
 
         public GameSnapshot BuyUpgrade(string upgradeId)
