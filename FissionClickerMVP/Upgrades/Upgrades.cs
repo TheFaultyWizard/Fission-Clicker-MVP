@@ -1,4 +1,6 @@
+using BreakInfinity;
 using FissionClickerMVP.Models;
+using FissionClickerMVP.Services;
 
 namespace FissionClickerMVP.Upgrades
 {
@@ -16,6 +18,24 @@ namespace FissionClickerMVP.Upgrades
         {
             // each level adds one row and one column, so level 1 turns 10x10 into 11x11
             context.Stats.AddFlat(StatIds.GridSize, context.Level);
+        }
+    }
+
+    [UpgradeHandler("electronPercentBooster")]
+    public class ElectronPercentHandler : IUpgradeHandler
+    {
+        public void Apply(UpgradeApplyContext context)
+        {
+            var tierScales = Enumerable.Repeat(
+                BigDouble.Parse("0.003"),
+                context.Level)
+                .ToArray();
+
+            ScoringService.AddSpecialUpgrade(
+                "electronPercentBooster",
+                "if (currency == Currency.Electrons) " +
+                "num += currentElectrons * tierScale;",
+                tierScales);
         }
     }
 }

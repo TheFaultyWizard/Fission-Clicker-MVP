@@ -43,7 +43,9 @@ namespace FissionClickerMVP.Services
             // clicking an empty cell does nothing
             if (hitIndex >= 0)
             {
-                var rewards = scoringService.CalculateClickReward(currentStats);
+                var rewards = scoringService.CalculateClickReward(
+                    currentStats,
+                    gameState.CurrencyAmounts[Currency.Electrons]);
                 var rewardTexts = new List<string>();
 
                 foreach (var rewardEntry in rewards.OrderBy(entry => entry.Key))

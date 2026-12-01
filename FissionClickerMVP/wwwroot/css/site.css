@@ -120,14 +120,14 @@ html, body {
 }
 
 /* an active cell shows a little dot */
-.cell.active {
-    background: radial-gradient(circle, #5ec8ff 0, #5ec8ff 28%, #000000 34%);
-}
+    .cell.active {
+        background: radial-gradient(circle, #33ccbb 0, #33ccbb 28%, #000000 34%);
+    }
 
-.cell.active:active,
-.cell.active.flash {
-    background: radial-gradient(circle, #bfeaff 0, #bfeaff 28%, #2c2c34 34%);
-}
+        .cell.active:active,
+        .cell.active.flash {
+            background: radial-gradient(circle, #bfeaff 0, #bfeaff 28%, #2c2c34 34%);
+        }
 
 /* right third, about 30 / 70 */
 #right-third {
