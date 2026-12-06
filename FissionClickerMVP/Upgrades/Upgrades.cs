@@ -16,7 +16,7 @@ namespace FissionClickerMVP.Upgrades
     {
         public void Apply(UpgradeApplyContext context)
         {
-            // each level adds one row and one column, so level 1 turns 10x10 into 11x11
+            // each level adds one row and one column, so level 1 turns 5x5 into 6x6
             context.Stats.AddFlat(StatIds.GridSize, context.Level);
         }
     }

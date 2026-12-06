@@ -22,7 +22,8 @@ namespace FissionClickerMVP.Models
             var statBlock = new StatBlock();
 
             statBlock.DefineBase(StatIds.ActivePointCount, 3);
-            statBlock.DefineBase(StatIds.GridSize, 10);
+            // starts small with big cells, the grid upgrade adds rows and columns and the cells shrink to fit
+            statBlock.DefineBase(StatIds.GridSize, 5);
             statBlock.DefineBase(StatIds.Combo, 1);
 
             statBlock.DefineBase(StatIds.ElectronsPerClick, 1);

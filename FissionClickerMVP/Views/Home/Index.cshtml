@@ -3,28 +3,20 @@
     ViewData["Title"] = "play";
 }
 
-@* the page is a 3x2 layout, the game lives in the top left sixth *@
+@* two areas: scoring on the left, upgrades on the right *@
 <div id="page" data-initial-snapshot="@Model.InitialSnapshotJson">
 
-    <section id="left-third">
-        <div id="game-area">
-            <div id="currency-bar" class="bar"></div>
-            <div id="anti-currency-bar" class="bar" hidden></div>
-            <div id="event-bar" class="bar thin-bar"></div>
-            <div id="grid-holder">
-                <div id="grid"></div>
-            </div>
+    <section id="scoring-area" class="area">
+        <div id="currency-bar" class="bar"></div>
+        <div id="anti-currency-bar" class="bar" hidden></div>
+        <div id="event-bar" class="bar thin-bar"></div>
+        <div id="grid-holder">
+            <div id="grid"></div>
         </div>
-        <div id="left-bottom"></div>
     </section>
 
-    <section id="middle-third"></section>
-
-    <section id="right-third">
-        <div id="right-top"></div>
-        <div id="right-bottom">
-            <div id="upgrade-list"></div>
-        </div>
+    <section id="upgrade-area" class="area">
+        <div id="upgrade-list"></div>
     </section>
 
 </div>

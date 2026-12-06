@@ -13,34 +13,38 @@ html, body {
     display: none !important;
 }
 
-/* 3 columns, the left one is split into a top and bottom half */
+/* layout sizes live here so they are easy to tweak */
+:root {
+    --area-padding: 0.75rem;
+    --upgrade-area-width: minmax(18rem, 1fr);
+    --scoring-area-width: minmax(0, 2fr);
+    --divider-color: #1c1c22;
+
+    /* how much of the free space the grid square takes, 1 = all of it */
+    --grid-scale: 0.75;
+
+    /* currency and combo bars */
+    --bar-font-size: 1.15rem;
+}
+
+/* two areas side by side: scoring on the left, upgrades on the right */
 #page {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: var(--scoring-area-width) var(--upgrade-area-width);
     height: 100vh;
 }
 
-#left-third {
-    display: grid;
-    grid-template-rows: 50% 50%;
-    min-width: 0;
-    min-height: 0;
-}
-
-#middle-third {
-    border-left: 1px solid #1c1c22;
-    border-right: 1px solid #1c1c22;
-}
-
-/* top left sixth, pushed down a bit, bars on top and the grid holder fills the rest */
-#game-area {
+.area {
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    height: 100%;
-    padding: 1.5rem 0.75rem 0.75rem 0.75rem;
     min-width: 0;
     min-height: 0;
+    padding: var(--area-padding);
+}
+
+#upgrade-area {
+    border-left: 1px solid var(--divider-color);
 }
 
 /* bars always span the full width of the section and never wrap */
@@ -51,8 +55,9 @@ html, body {
     justify-content: space-between;
     box-sizing: border-box;
     width: 100%;
-    padding: 0.25rem 0.4rem;
-    margin-bottom: 0.25rem;
+    padding: 0.4rem 0.6rem;
+    margin-bottom: 0.35rem;
+    font-size: var(--bar-font-size);
     background: #18181e;
     white-space: nowrap;
     overflow: hidden;
@@ -61,9 +66,9 @@ html, body {
 .thin-bar {
     justify-content: flex-start;
     gap: 1rem;
-    height: 1.4rem;
-    padding-top: 0.1rem;
-    padding-bottom: 0.1rem;
+    height: 1.8rem;
+    padding-top: 0.15rem;
+    padding-bottom: 0.15rem;
     overflow: hidden;
     white-space: nowrap;
     color: #8a8a94;
@@ -83,12 +88,13 @@ html, body {
     align-items: center;
 }
 
-/* the grid is always a perfect square, as big as the holder allows, cells share edges with no gaps */
+/* the grid is always a perfect square, as big as the holder allows, cells share edges with no gaps
+   its outer size never depends on the grid size: more cells just means smaller cells in the same square */
 #grid {
     display: grid;
-    grid-template-columns: repeat(var(--grid-size, 10), 1fr);
-    grid-template-rows: repeat(var(--grid-size, 10), 1fr);
-    width: min(100cqw, 100cqh);
+    grid-template-columns: repeat(var(--grid-size, 5), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--grid-size, 5), minmax(0, 1fr));
+    width: calc(min(100cqw, 100cqh) * var(--grid-scale));
     aspect-ratio: 1 / 1;
     background: #000000;
 }
@@ -119,36 +125,22 @@ html, body {
     background: #2c2c34;
 }
 
-/* an active cell shows a little dot */
-    .cell.active {
-        background: radial-gradient(circle, #33ccbb 0, #33ccbb 28%, #000000 34%);
-    }
-
-        .cell.active:active,
-        .cell.active.flash {
-            background: radial-gradient(circle, #bfeaff 0, #bfeaff 28%, #2c2c34 34%);
-        }
-
-/* right third, about 30 / 70 */
-#right-third {
-    display: grid;
-    grid-template-rows: 30% 70%;
-    min-width: 0;
-    min-height: 0;
+/* an active cell shows a dot, sized as a percent of the cell so it shrinks with the grid */
+.cell.active {
+    background: radial-gradient(circle, #33ccbb 0, #33ccbb 28%, #000000 34%);
 }
 
-#right-bottom {
-    box-sizing: border-box;
-    min-height: 0;
-    padding: 0.75rem;
-    border-top: 1px solid #1c1c22;
+.cell.active:active,
+.cell.active.flash {
+    background: radial-gradient(circle, #bfeaff 0, #bfeaff 28%, #2c2c34 34%);
 }
 
 #upgrade-list {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    height: 100%;
+    flex: 1 1 0;
+    min-height: 0;
     overflow-y: auto;
 }
 

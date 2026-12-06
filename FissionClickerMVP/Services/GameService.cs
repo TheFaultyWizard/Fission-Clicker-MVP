@@ -18,6 +18,9 @@ namespace FissionClickerMVP.Services
 
         private StatBlock currentStats = StatBlock.CreateDefault();
 
+        // set whenever something worth saving changes, the autosave service clears it
+        private bool hasUnsavedChanges;
+
         public GameService(UpgradeLibrary upgradeLibrary, ScoringService scoringService)
         {
             this.upgradeLibrary = upgradeLibrary;
@@ -35,7 +38,81 @@ namespace FissionClickerMVP.Services
             }
         }
 
-        public GameSnapshot ActivateCell(int column, int row)
+        // ---------- saving ----------
+
+        // replaces the currencies and upgrade levels with ones from the database
+        public void LoadSave(GameSaveData saveData)
+        {
+            lock (stateLock)
+            {
+                foreach (var currency in Enum.GetValues<Currency>())
+                {
+                    gameState.CurrencyAmounts[currency] = saveData.CurrencyAmounts.TryGetValue(currency, out var amount)
+                        ? amount
+                        : BigDouble.Zero;
+                }
+
+                gameState.UpgradeLevels.Clear();
+                foreach (var upgradeEntry in saveData.UpgradeLevels)
+                {
+                    gameState.UpgradeLevels[upgradeEntry.Key] = upgradeEntry.Value;
+                }
+
+                gameState.ActivePoints.Clear();
+                RecomputeStats();
+                FillActivePoints(null);
+                hasUnsavedChanges = false;
+            }
+        }
+
+        // a copy of what needs saving, or null if nothing changed since the last call
+        public GameSaveData? TakeSaveDataIfChanged()
+        {
+            lock (stateLock)
+            {
+                if (!hasUnsavedChanges)
+                {
+                    return null;
+                }
+
+                var saveData = new GameSaveData();
+
+                foreach (var currencyEntry in gameState.CurrencyAmounts)
+                {
+                    saveData.CurrencyAmounts[currencyEntry.Key] = currencyEntry.Value;
+                }
+
+                foreach (var upgradeEntry in gameState.UpgradeLevels)
+                {
+                    saveData.UpgradeLevels[upgradeEntry.Key] = upgradeEntry.Value;
+                }
+
+                hasUnsavedChanges = false;
+                return saveData;
+            }
+        }
+
+        // used when a save fails so the next autosave tries again
+        public void MarkUnsaved()
+        {
+            lock (stateLock)
+            {
+                hasUnsavedChanges = true;
+            }
+        }
+
+        // ---------- actions ----------
+
+        public GameSnapshot ClickCell(int column, int row)
+        {
+            lock (stateLock)
+            {
+                return ActivateCell(column, row);
+            }
+        }
+
+        // call with statelock held
+        private GameSnapshot ActivateCell(int column, int row)
         {
             var clickedPoint = new GridPoint(column, row);
             var hitIndex = gameState.ActivePoints.IndexOf(clickedPoint);
@@ -58,6 +135,7 @@ namespace FissionClickerMVP.Services
 
                 gameState.ActivePoints.RemoveAt(hitIndex);
                 FillActivePoints(clickedPoint);
+                hasUnsavedChanges = true;
 
                 if (rewardTexts.Count > 0)
                 {
@@ -66,11 +144,6 @@ namespace FissionClickerMVP.Services
             }
 
             return BuildSnapshot();
-        }
-             
-        public GameSnapshot ClickCell(int column, int row)
-        {
-            return ActivateCell(column, row);
         }
 
         public GameSnapshot BuyUpgrade(string upgradeId)
@@ -93,6 +166,7 @@ namespace FissionClickerMVP.Services
                         }
 
                         gameState.UpgradeLevels[definition.Id] = currentLevel + 1;
+                        hasUnsavedChanges = true;
 
                         RecomputeStats();
                         FillActivePoints(null);

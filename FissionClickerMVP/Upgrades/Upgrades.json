@@ -79,11 +79,11 @@
   {
     "id": "expandedGrid",
     "name": "expanded grid",
-    "description": "the grid grows from 10x10 to 11x11. this one is routed to a c# handler in Upgrades.cs.",
-    "maxLevel": 1,
+    "description": "adds a row and a column to the grid, the cells shrink so the grid stays the same size. this one is routed to a c# handler in Upgrades.cs.",
+    "maxLevel": 15,
     "costs": {
-      "electrons": { "base": 500 },
-      "neutrons": { "base": 40 }
+      "electrons": { "base": 500, "growth": 2 },
+      "neutrons": { "base": 40, "growth": 2 }
     },
     "handler": "expandedGrid",
     "valueStat": "gridSize",
