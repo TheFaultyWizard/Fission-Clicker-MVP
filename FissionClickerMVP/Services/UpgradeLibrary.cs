@@ -77,9 +77,6 @@ namespace FissionClickerMVP.Services
         }
 
         // policy: combo is always the gateway into the next operation level
-        // - each level above add is unlocked by exactly one upgrade with "unlocksOperation", and it must change a combo stat
-        // - a gateway requires the gateway of the level below it
-        // - every other upgrade at a level above add requires that level's gateway (directly or through its requirements)
         private void CheckComboGateways(List<UpgradeDefinition> definitions)
         {
             var gatewaysByTier = new Dictionary<OperationTier, UpgradeDefinition>();
