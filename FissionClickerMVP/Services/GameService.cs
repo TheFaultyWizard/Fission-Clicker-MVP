@@ -103,49 +103,140 @@ namespace FissionClickerMVP.Services
 
         // ---------- actions ----------
 
-        public GameSnapshot ClickCell(int column, int row)
+        // call with stateLock held
+        
+        public GameSnapshot ClickCell(GridPoint clickedPoint)
         {
             lock (stateLock)
             {
-                return ActivateCell(column, row);
+                var hitIndex = gameState.ActivePoints.IndexOf(clickedPoint);
+
+                // clicking an empty cell does nothing
+                if (!(hitIndex >= 0))
+                {
+                    return BuildSnapshot();
+                }
+
+                List<GridPoint> points = new List<GridPoint>();
+                if (currentStats.Get(StatIds.LinesDrawn) == 0)
+                {
+                    points.Add(clickedPoint);
+                }
+                else
+                {
+                    points = LinePoints(clickedPoint);
+                }
+
+                foreach (var point in points)
+                {
+                    ActivateCell(point);
+                }
+
+                return BuildSnapshot();
             }
         }
-
-        // call with statelock held
-        private GameSnapshot ActivateCell(int column, int row)
+        public void ActivateCell(GridPoint clickedPoint)
         {
-            var clickedPoint = new GridPoint(column, row);
             var hitIndex = gameState.ActivePoints.IndexOf(clickedPoint);
 
             // clicking an empty cell does nothing
-            if (hitIndex >= 0)
+            if (!(hitIndex >= 0))
             {
-                var rewards = scoringService.CalculateClickReward(
-                    currentStats,
-                    gameState.CurrencyAmounts[Currency.Electrons]);
-                var rewardTexts = new List<string>();
-
-                foreach (var rewardEntry in rewards.OrderBy(entry => entry.Key))
-                {
-                    gameState.CurrencyAmounts[rewardEntry.Key] =
-                        gameState.CurrencyAmounts[rewardEntry.Key] + rewardEntry.Value;
-
-                    rewardTexts.Add($"+{NumberFormatter.Format(rewardEntry.Value)} {CurrencyGroups.GetLabel(rewardEntry.Key)}");
-                }
-
-                gameState.ActivePoints.RemoveAt(hitIndex);
-                FillActivePoints(clickedPoint);
-                hasUnsavedChanges = true;
-
-                if (rewardTexts.Count > 0)
-                {
-                    AddRecentEvent(string.Join(", ", rewardTexts));
-                }
+                return;
             }
 
-            return BuildSnapshot();
+            var rewards = scoringService.CalculateClickReward(
+                currentStats,
+                gameState.CurrencyAmounts[Currency.Electrons]);
+            var rewardTexts = new List<string>();
+
+            foreach (var rewardEntry in rewards.OrderBy(entry => entry.Key))
+            {
+                gameState.CurrencyAmounts[rewardEntry.Key] =
+                    gameState.CurrencyAmounts[rewardEntry.Key] + rewardEntry.Value;
+
+                rewardTexts.Add(
+                    $"+{NumberFormatter.Format(rewardEntry.Value)} {CurrencyGroups.GetLabel(rewardEntry.Key)}");
+            }
+
+            gameState.ActivePoints.RemoveAt(hitIndex);
+            FillActivePoints(clickedPoint);
+            hasUnsavedChanges = true;
+
+            if (rewardTexts.Count > 0)
+            {
+                AddRecentEvent(string.Join(", ", rewardTexts));
+            }
+        }
+        
+        public List<GridPoint> LinePoints(GridPoint startPoint)
+        {
+            GridPoint endPoint = RandomEdgePoint();
+            
+            int x0 = startPoint.Column;
+            int y0 = startPoint.Row;
+            int x1 = endPoint.Column;
+            int y1 = endPoint.Row;
+
+            //swaps x and y to allow slopes greater than 1
+            bool steep = Math.Abs(y1 - y0) > Math.Abs(x1 - x0);
+            if (steep) {
+                (x0, y0) = (y0, x0);
+                (x1, y1) = (y1, x1);
+            }
+
+            //flips points 0 and 1 to allow lines to go from right to left
+            bool swapped = x0 > x1;
+            if (swapped) {
+                (x0, x1) = (x1, x0);
+                (y0, y1) = (y1, y0);
+            }
+
+            int deltaX = x1 - x0;
+            int deltaY = y1 - y0;
+
+            // allows negative slopes
+            int increment = deltaY < 0 ? -1 : 1;
+            deltaY = Math.Abs(deltaY);
+            
+            int error = 2 * deltaY - deltaX;
+            int y = y0;
+            List<GridPoint> points = new List<GridPoint>();
+
+            for (int x = x0; x <= x1; x++)
+            {
+                points.Add(steep ? new GridPoint(y, x) : new GridPoint(x, y));
+                if (error > 0)
+                {
+                    y += increment;
+                    error += 2 * (deltaY - deltaX);
+                }
+                else
+                    error += 2 * deltaY;
+            }
+
+            if (swapped) points.Reverse();
+            return points;
         }
 
+        public GridPoint RandomEdgePoint()
+        {
+            var gridSize = GetGridSize();
+            List<GridPoint> points = new List<GridPoint>();
+            
+            points.Add(new GridPoint(0, 0));
+            points.Add(new GridPoint(gridSize, gridSize));
+            for (int i = 1; i < gridSize; i++)
+            {
+                points.Add(new GridPoint(i, 1));
+                points.Add(new GridPoint(1, i));
+                points.Add(new GridPoint(i, gridSize));
+                points.Add(new GridPoint(gridSize, i));
+            }
+            var rand = new Random();
+            return points[rand.Next(points.Count)];
+        }
+        
         public GameSnapshot BuyUpgrade(string upgradeId)
         {
             lock (stateLock)

@@ -106,5 +106,24 @@
     },
     "handler": "electronPercentBooster",
     "valueLabel": "percentage of current electrons per click"
+  },
+  {
+    "id": "drawLines",
+    "name": "drawLines",
+    "description": "drawLines",
+    "maxLevel": 1,
+    "costs": {
+      "electrons": {
+        "base": 10
+      }
+    },
+    "effects": [
+      {
+        "stat": "linesDrawn",
+        "mode": "add",
+        "perLevel": 1
+      }
+      ],
+    "valueLabel": "drawLines"
   }
 ]

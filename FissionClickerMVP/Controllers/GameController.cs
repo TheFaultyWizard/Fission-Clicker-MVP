@@ -23,7 +23,8 @@ namespace FissionClickerMVP.Controllers
         [HttpPost]
         public IActionResult Click([FromBody] ClickRequest request)
         {
-            return Json(gameService.ClickCell(request.Column, request.Row));
+            GridPoint point = new GridPoint(request.Column, request.Row);
+            return Json(gameService.ClickCell(point));
         }
 
         [HttpPost]

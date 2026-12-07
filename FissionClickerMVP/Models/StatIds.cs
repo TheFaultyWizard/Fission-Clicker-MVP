@@ -13,6 +13,9 @@ namespace FissionClickerMVP.Models
         public const string PositronsPerClick = "positronsPerClick";
         public const string AntineutronsPerClick = "antineutronsPerClick";
         public const string AntiprotonsPerClick = "antiprotonsPerClick";
+        
+        public const string LinesDrawn = "linesDrawn";
+        
 
         public static string PerClickFor(Currency currency)
         {

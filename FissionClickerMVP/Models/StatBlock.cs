@@ -32,7 +32,9 @@ namespace FissionClickerMVP.Models
             statBlock.DefineBase(StatIds.PositronsPerClick, 0);
             statBlock.DefineBase(StatIds.AntineutronsPerClick, 0);
             statBlock.DefineBase(StatIds.AntiprotonsPerClick, 0);
-
+            
+            statBlock.DefineBase(StatIds.LinesDrawn, 0);
+            
             return statBlock;
         }
 
