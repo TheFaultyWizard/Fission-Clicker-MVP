@@ -1,0 +1,135 @@
+[
+  {
+    "id": "goldDots",
+    "name": "gold dots",
+    "description": "+5% chance for a new dot to be gold. gold dots are worth 2x a normal dot.",
+    "maxLevel": 5,
+    "operation": "multiply",
+    "requires": [ "drawLines" ],
+    "costs": {
+      "electrons": { "base": 400, "growth": 2.5 }
+    },
+    "effects": [
+      { "stat": "goldDotChance", "mode": "add", "perLevel": 0.05 }
+    ],
+    "valueLabel": "gold dot chance"
+  },
+  {
+    "id": "goldDotValue",
+    "name": "gold dot value",
+    "description": "gold dots are worth +0.5x more.",
+    "maxLevel": 4,
+    "operation": "multiply",
+    "requires": [ "goldDots" ],
+    "costs": {
+      "electrons": { "base": 800, "growth": 3 }
+    },
+    "effects": [
+      { "stat": "goldDotMultiplier", "mode": "add", "perLevel": 0.5 }
+    ],
+    "valueLabel": "gold dot multiplier"
+  },
+  {
+    "id": "goldFromProtons",
+    "name": "gold dot value from protons",
+    "description": "gold dots are worth +0.2x more per digit of your protons.",
+    "maxLevel": 3,
+    "operation": "multiply",
+    "requires": [ "goldDots", "protonEnabler" ],
+    "costs": {
+      "protons": { "base": 400, "growth": 4 }
+    },
+    "effects": [
+      { "stat": "goldDotMultiplier", "mode": "add", "perLevel": 0.2, "source": "protons", "transform": "log10" }
+    ],
+    "valueLabel": "gold dot multiplier"
+  },
+  {
+    "id": "redDots",
+    "name": "red dots",
+    "description": "+5% chance for a new dot to be red. a red dot is worth +10% for every other dot on the grid.",
+    "maxLevel": 5,
+    "operation": "multiply",
+    "requires": [ "drawLines", "neutronEnabler" ],
+    "costs": {
+      "neutrons": { "base": 150, "growth": 2.5 }
+    },
+    "effects": [
+      { "stat": "redDotChance", "mode": "add", "perLevel": 0.05 }
+    ],
+    "valueLabel": "red dot chance"
+  },
+  {
+    "id": "redDotValue",
+    "name": "red dot value",
+    "description": "red dots get +5% more for every other dot on the grid.",
+    "maxLevel": 4,
+    "operation": "multiply",
+    "requires": [ "redDots" ],
+    "costs": {
+      "neutrons": { "base": 300, "growth": 3 }
+    },
+    "effects": [
+      { "stat": "redDotBonusPerDot", "mode": "add", "perLevel": 0.05 }
+    ],
+    "valueLabel": "red dot bonus per dot"
+  },
+  {
+    "id": "blueDots",
+    "name": "blue dots",
+    "description": "+5% chance for a new dot to be blue. a blue dot reached by a line adds +0.5 extra combo.",
+    "maxLevel": 5,
+    "requires": [ "drawLines" ],
+    "costs": {
+      "neutrons": { "base": 120, "growth": 2.5 }
+    },
+    "effects": [
+      { "stat": "blueDotChance", "mode": "add", "perLevel": 0.05 }
+    ],
+    "valueLabel": "blue dot chance"
+  },
+  {
+    "id": "blueDotValue",
+    "name": "blue dot value",
+    "description": "blue dots add +0.25 more combo.",
+    "maxLevel": 2,
+    "requires": [ "blueDots" ],
+    "costs": {
+      "neutrons": { "base": 400, "growth": 4 }
+    },
+    "effects": [
+      { "stat": "blueDotCombo", "mode": "add", "perLevel": 0.25 }
+    ],
+    "valueLabel": "blue dot extra combo"
+  },
+  {
+    "id": "violetDots",
+    "name": "violet dots",
+    "description": "+3% chance for a new dot to be violet. a violet dot multiplies everything earned in the same click by 1.5, including every other dot hit with it.",
+    "maxLevel": 5,
+    "operation": "multiply",
+    "requires": [ "drawLines", "protonEnabler" ],
+    "costs": {
+      "protons": { "base": 300, "growth": 3 }
+    },
+    "effects": [
+      { "stat": "violetDotChance", "mode": "add", "perLevel": 0.03 }
+    ],
+    "valueLabel": "violet dot chance"
+  },
+  {
+    "id": "violetDotValue",
+    "name": "violet dot value",
+    "description": "violet dots multiply the click by +0.25 more.",
+    "maxLevel": 2,
+    "operation": "multiply",
+    "requires": [ "violetDots" ],
+    "costs": {
+      "protons": { "base": 800, "growth": 3.5 }
+    },
+    "effects": [
+      { "stat": "violetDotMultiplier", "mode": "add", "perLevel": 0.25 }
+    ],
+    "valueLabel": "violet dot multiplier"
+  }
+]

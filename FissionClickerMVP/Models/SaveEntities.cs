@@ -19,8 +19,9 @@ namespace FissionClickerMVP.Models
         // stored by name so reordering the currency enum never breaks old saves
         public string Currency { get; set; } = "";
 
+        // the exponent is a double to match bigdouble, old saves stored as whole numbers still read fine
         public double Mantissa { get; set; }
-        public long Exponent { get; set; }
+        public double Exponent { get; set; }
     }
 
     public class SavedUpgrade

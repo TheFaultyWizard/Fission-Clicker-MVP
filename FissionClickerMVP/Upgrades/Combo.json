@@ -1,0 +1,60 @@
+[
+  {
+    "id": "comboPerHit",
+    "name": "combo per hit",
+    "description": "each dot a line reaches adds +0.25 more combo.",
+    "maxLevel": 4,
+    "requires": [ "drawLines" ],
+    "costs": {
+      "neutrons": { "base": 150, "growth": 3 }
+    },
+    "effects": [
+      { "stat": "comboPerHit", "mode": "add", "perLevel": 0.25 }
+    ],
+    "valueLabel": "combo per hit"
+  },
+  {
+    "id": "comboStart",
+    "name": "combo start",
+    "description": "every click starts with +0.5 combo.",
+    "maxLevel": 4,
+    "requires": [ "drawLines" ],
+    "costs": {
+      "electrons": { "base": 500, "growth": 3 }
+    },
+    "effects": [
+      { "stat": "combo", "mode": "add", "perLevel": 0.5 }
+    ],
+    "valueLabel": "starting combo"
+  },
+  {
+    "id": "comboFromProtons",
+    "name": "combo from protons",
+    "description": "starting combo goes up by 0.1 per digit of your protons.",
+    "maxLevel": 3,
+    "requires": [ "drawLines", "protonEnabler" ],
+    "costs": {
+      "protons": { "base": 500, "growth": 4 }
+    },
+    "effects": [
+      { "stat": "combo", "mode": "add", "perLevel": 0.1, "source": "protons", "transform": "log10" }
+    ],
+    "valueLabel": "starting combo"
+  },
+  {
+    "id": "comboExponent",
+    "name": "combo exponent",
+    "description": "a click's total is raised to the power of the combo instead of multiplied by it. this unlocks power upgrades.",
+    "maxLevel": 1,
+    "unlocksOperation": "power",
+    "requires": [ "comboPerHit" ],
+    "costs": {
+      "neutrons": { "base": 200000 },
+      "protons": { "base": 50000 }
+    },
+    "effects": [
+      { "stat": "comboOperation", "mode": "set", "perLevel": 2 }
+    ],
+    "valueLabel": "combo operation (1 = x, 2 = ^)"
+  }
+]

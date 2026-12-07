@@ -4,13 +4,23 @@ namespace FissionClickerMVP.Models
     public class GameSnapshot
     {
         public int GridSize { get; set; }
-        public List<GridPoint> ActivePoints { get; set; } = new List<GridPoint>();
+        public List<ActiveDotView> ActivePoints { get; set; } = new List<ActiveDotView>();
+
+        // only filled in on a click answer: the cells each line went over, the page flashes them
+        public List<List<GridPoint>> TriggeredLines { get; set; } = new List<List<GridPoint>>();
         public List<CurrencyView> NormalCurrencies { get; set; } = new List<CurrencyView>();
         public List<CurrencyView> AntiCurrencies { get; set; } = new List<CurrencyView>();
         public bool ShowAntiCurrencies { get; set; }
         public string ComboText { get; set; } = "";
         public List<string> RecentEvents { get; set; } = new List<string>();
         public List<UpgradeCardView> Upgrades { get; set; } = new List<UpgradeCardView>();
+    }
+
+    public class ActiveDotView
+    {
+        public int Column { get; set; }
+        public int Row { get; set; }
+        public string Type { get; set; } = "";
     }
 
     public class CurrencyView

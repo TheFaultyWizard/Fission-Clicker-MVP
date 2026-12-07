@@ -27,6 +27,10 @@
         drawEventBar(snapshot.comboText, snapshot.recentEvents);
         drawGrid(snapshot.gridSize, snapshot.activePoints);
         drawUpgrades(snapshot.upgrades);
+
+        if (snapshot.triggeredLines && snapshot.triggeredLines.length > 0) {
+            flashLines(snapshot.triggeredLines);
+        }
     }
 
     function drawCurrencyBar(barElement, currencyViews) {
@@ -75,13 +79,40 @@
             }
         }
 
+        // classes are toggled one by one so a running flash is not wiped
         for (const cellElement of cellElements) {
             cellElement.classList.remove("active");
+            if (cellElement.dataset.dotType) {
+                cellElement.classList.remove("dot-" + cellElement.dataset.dotType);
+                delete cellElement.dataset.dotType;
+            }
         }
 
         for (const activePoint of activePoints) {
-            cellElements[activePoint.row * currentGridSize + activePoint.column].classList.add("active");
+            const cellElement = cellElements[activePoint.row * currentGridSize + activePoint.column];
+            cellElement.classList.add("active", "dot-" + activePoint.type);
+            cellElement.dataset.dotType = activePoint.type;
         }
+    }
+
+    // each line flashes after the one before it, and each cell a little after the one before it,
+    // so a combo chain can be followed by eye
+    const lineDelayMs = 90;
+    const cellDelayMs = 12;
+
+    function flashLines(triggeredLines) {
+        triggeredLines.forEach(function (line, lineIndex) {
+            line.forEach(function (point, cellIndex) {
+                const cellElement = cellElements[point.row * currentGridSize + point.column];
+                if (!cellElement) {
+                    return;
+                }
+
+                setTimeout(function () {
+                    flashCell(cellElement);
+                }, lineIndex * lineDelayMs + cellIndex * cellDelayMs);
+            });
+        });
     }
 
     function drawUpgrades(upgradeCards) {
@@ -159,9 +190,11 @@
 
     // ---------- clicking ----------
 
+    // a cell hit twice in a row restarts its flash instead of being cut short by the first timer
     function flashCell(cellElement) {
+        clearTimeout(cellElement.flashTimer);
         cellElement.classList.add("flash");
-        setTimeout(function () {
+        cellElement.flashTimer = setTimeout(function () {
             cellElement.classList.remove("flash");
         }, 120);
     }

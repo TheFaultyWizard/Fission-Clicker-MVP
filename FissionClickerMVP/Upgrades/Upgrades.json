@@ -22,11 +22,12 @@
   {
     "id": "electronBooster",
     "name": "electron booster",
-    "description": "doubles the electrons you get from every click.",
+    "description": "x1.5 electrons per hit.",
     "maxLevel": 5,
+    "requires": [ "drawLines" ],
     "costs": {
       "electrons": {
-        "base": 25,
+        "base": 250,
         "growth": 3
       }
     },
@@ -34,10 +35,10 @@
       {
         "stat": "electronsPerClick",
         "mode": "multiply",
-        "perLevel": 2
+        "perLevel": 1.5
       }
     ],
-    "valueLabel": "electrons per click"
+    "valueLabel": "electrons per hit"
   },
   {
     "id": "neutronEnabler",
@@ -92,7 +93,7 @@
   {
     "id": "electronPercentBooster",
     "name": "electron mult",
-    "description": "Earn +0.3% of your current electron count as electrons every click. ",
+    "description": "+0.05 electrons per hit for every level, times the square root of your electrons.",
     "maxLevel": 5,
     "costs": {
       "electrons": {
@@ -104,26 +105,35 @@
         "growth": 2
       }
     },
-    "handler": "electronPercentBooster",
-    "valueLabel": "percentage of current electrons per click"
+    "effects": [
+      {
+        "stat": "electronsPerClick",
+        "mode": "add",
+        "perLevel": 0.05,
+        "source": "electrons",
+        "transform": "sqrt"
+      }
+    ],
+    "valueLabel": "electrons per hit"
   },
   {
     "id": "drawLines",
-    "name": "drawLines",
-    "description": "drawLines",
+    "name": "lines",
+    "description": "clicking a dot draws a line to a random edge. the first dot the line reaches is hit, adds +1 combo, and draws its own line, until a line reaches no dot. dots refill after the chain, then all hits are added up and multiplied by the combo. this unlocks multiply upgrades.",
     "maxLevel": 1,
+    "unlocksOperation": "multiply",
     "costs": {
       "electrons": {
-        "base": 10
+        "base": 40
       }
     },
     "effects": [
       {
         "stat": "linesDrawn",
-        "mode": "add",
+        "mode": "set",
         "perLevel": 1
       }
-      ],
-    "valueLabel": "drawLines"
+    ],
+    "valueLabel": "lines"
   }
 ]

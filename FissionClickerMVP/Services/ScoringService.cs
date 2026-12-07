@@ -1,105 +1,34 @@
 using BreakInfinity;
 using FissionClickerMVP.Models;
-using Microsoft.CodeAnalysis.CSharp.Scripting;
-using Microsoft.CodeAnalysis.Scripting;
 
 namespace FissionClickerMVP.Services
 {
-    // register any of these in program.cs to tweak rewards, they run in registration order
+    // register any of these in program.cs to tweak rewards, they run in registration order on a phase's final totals
     public interface IRewardModifier
     {
         BigDouble ModifyReward(Currency currency, BigDouble reward, StatBlock stats);
     }
 
+    // works out rewards: each dot hit gives its own reward, a click phase adds them all up,
+    // then the violet dots and the combo are applied to the total
     public class ScoringService
     {
         private readonly IEnumerable<IRewardModifier> rewardModifiers;
-        public static List<SpecialUpgrade> SpecialUpgrades { get; } = new();
-
-        private static readonly ScriptOptions SpecialUpgradeScriptOptions = ScriptOptions.Default
-            .AddReferences(typeof(BigDouble).Assembly, typeof(Currency).Assembly)
-            .AddImports("System", "BreakInfinity", "FissionClickerMVP.Models");
 
         public ScoringService(IEnumerable<IRewardModifier> rewardModifiers)
         {
             this.rewardModifiers = rewardModifiers;
         }
 
-        public static void AddSpecialUpgrade(
-            string id,
-            string baseFunction,
-            params BigDouble[] tierScales)
-        {
-            SpecialUpgrades.RemoveAll(upgrade =>
-                string.Equals(upgrade.Id, id, StringComparison.OrdinalIgnoreCase));
-
-            if (tierScales.Length == 0)
-            {
-                return;
-            }
-
-            var scriptText =
-                "foreach (var tierScale in tierScales)\n" +
-                "{\n" +
-                baseFunction + "\n" +
-                "}";
-
-            var script = CSharpScript.Create(
-                scriptText,
-                SpecialUpgradeScriptOptions,
-                typeof(SpecialUpgradeGlobals));
-
-            var compileErrors = script.Compile()
-                .Where(diagnostic => diagnostic.Severity == Microsoft.CodeAnalysis.DiagnosticSeverity.Error)
-                .Select(diagnostic => diagnostic.ToString())
-                .ToList();
-
-            if (compileErrors.Count > 0)
-            {
-                throw new InvalidOperationException(
-                    $"special upgrade '{id}' did not compile: " + string.Join(" | ", compileErrors));
-            }
-
-            var scriptRunner = script.CreateDelegate();
-            SpecialUpgrades.Add(new SpecialUpgrade(
-                id,
-                tierScales,
-                globals => scriptRunner(globals).GetAwaiter().GetResult()));
-        }
-
-        public BigDouble CalculateSpecialUpgrades(Currency currency, BigDouble num, BigDouble currentElectrons)
-        {
-            var globals = new SpecialUpgradeGlobals
-            {
-                currency = currency,
-                num = num,
-                currentElectrons = currentElectrons
-            };
-
-            foreach (var specialUpgrade in SpecialUpgrades)
-            {
-                globals.tierScales = specialUpgrade.TierScales;
-                specialUpgrade.Run(globals);
-            }
-
-            return globals.num.Round();
-        }
-
-        // reward = base per click * combo, then any modifiers get a go
-        public Dictionary<Currency, BigDouble> CalculateClickReward(StatBlock stats, BigDouble currentElectrons)
+        // reward for one dot = per click stat * the dot's colour multiplier
+        public Dictionary<Currency, BigDouble> CalculateHitReward(StatBlock stats, DotType dotType, int otherDotCount)
         {
             var rewards = new Dictionary<Currency, BigDouble>();
-            var comboMultiplier = stats.Get(StatIds.Combo);
+            var dotMultiplier = GetDotMultiplier(stats, dotType, otherDotCount);
 
             foreach (var currency in Enum.GetValues<Currency>())
             {
-                var baseAmount = stats.Get(StatIds.PerClickFor(currency));
-                var reward = CalculateSpecialUpgrades(currency, baseAmount * comboMultiplier, currentElectrons);
-
-                foreach (var rewardModifier in rewardModifiers)
-                {
-                    reward = rewardModifier.ModifyReward(currency, reward, stats);
-                }
+                var reward = stats.Get(StatIds.PerClickFor(currency)) * dotMultiplier;
 
                 if (reward > BigDouble.Zero)
                 {
@@ -110,34 +39,68 @@ namespace FissionClickerMVP.Services
             return rewards;
         }
 
-        public class SpecialUpgradeGlobals
+        // the phase total (all hits added together) * violet multiplier, then the combo operation,
+        // then rounded down to a whole amount (currencies are always whole)
+        public Dictionary<Currency, BigDouble> FinishPhase(
+            StatBlock stats,
+            Dictionary<Currency, BigDouble> phaseTotals,
+            BigDouble comboCount,
+            int violetHits)
         {
-            public Currency currency { get; set; }
-            public BigDouble num { get; set; }
-            public BigDouble currentElectrons { get; set; }
-            public IReadOnlyList<BigDouble> tierScales { get; set; } = Array.Empty<BigDouble>();
-        }
+            var finalRewards = new Dictionary<Currency, BigDouble>();
+            var violetMultiplier = BigDouble.Pow(stats.Get(StatIds.VioletDotMultiplier), (double)violetHits);
+            var comboOperation = GetComboOperation(stats);
 
-        public sealed class SpecialUpgrade
-        {
-            public string Id { get; }
-            public IReadOnlyList<BigDouble> TierScales { get; }
-
-            private readonly Action<SpecialUpgradeGlobals> run;
-
-            public SpecialUpgrade(
-                string id,
-                IReadOnlyList<BigDouble> tierScales,
-                Action<SpecialUpgradeGlobals> run)
+            foreach (var totalEntry in phaseTotals)
             {
-                Id = id;
-                TierScales = tierScales;
-                this.run = run;
+                var reward = ApplyCombo(totalEntry.Value * violetMultiplier, comboCount, comboOperation);
+
+                foreach (var rewardModifier in rewardModifiers)
+                {
+                    reward = rewardModifier.ModifyReward(totalEntry.Key, reward, stats);
+                }
+
+                reward = CurrencyMath.ToWhole(reward);
+
+                if (reward > BigDouble.Zero)
+                {
+                    finalRewards[totalEntry.Key] = reward;
+                }
             }
 
-            public void Run(SpecialUpgradeGlobals globals)
+            return finalRewards;
+        }
+
+        // combo starts at multiply and never goes below it
+        public static OperationTier GetComboOperation(StatBlock stats)
+        {
+            return stats.Get(StatIds.ComboOperation) >= (int)OperationTier.Power
+                ? OperationTier.Power
+                : OperationTier.Multiply;
+        }
+
+        private static BigDouble ApplyCombo(BigDouble total, BigDouble comboCount, OperationTier operation)
+        {
+            switch (operation)
             {
-                run(globals);
+                case OperationTier.Power:
+                    return BigDouble.Pow(total, comboCount);
+                default:
+                    return total * comboCount;
+            }
+        }
+
+        private static BigDouble GetDotMultiplier(StatBlock stats, DotType dotType, int otherDotCount)
+        {
+            switch (dotType)
+            {
+                case DotType.Gold:
+                    return stats.Get(StatIds.GoldDotMultiplier);
+                case DotType.Red:
+                    return BigDouble.One + stats.Get(StatIds.RedDotBonusPerDot) * (double)otherDotCount;
+                default:
+                    // blue and violet work on the whole phase instead, so their own hit is a normal one
+                    return BigDouble.One;
             }
         }
     }

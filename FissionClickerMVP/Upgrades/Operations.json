@@ -1,0 +1,87 @@
+[
+  {
+    "id": "electronGain",
+    "name": "electron gain",
+    "description": "+1 electron per hit.",
+    "maxLevel": 10,
+    "costs": {
+      "electrons": { "base": 15, "growth": 1.6 }
+    },
+    "effects": [
+      { "stat": "electronsPerClick", "mode": "add", "perLevel": 1 }
+    ],
+    "valueLabel": "electrons per hit"
+  },
+  {
+    "id": "neutronMultiplier",
+    "name": "neutron multiplier",
+    "description": "x1.25 neutrons per hit.",
+    "maxLevel": 8,
+    "requires": [ "drawLines", "neutronEnabler" ],
+    "costs": {
+      "neutrons": { "base": 300, "growth": 2.5 }
+    },
+    "effects": [
+      { "stat": "neutronsPerClick", "mode": "multiply", "perLevel": 1.25 }
+    ],
+    "valueLabel": "neutrons per hit"
+  },
+  {
+    "id": "protonMultiplier",
+    "name": "proton multiplier",
+    "description": "x1.5 protons per hit.",
+    "maxLevel": 5,
+    "requires": [ "drawLines", "protonEnabler" ],
+    "costs": {
+      "protons": { "base": 300, "growth": 3 }
+    },
+    "effects": [
+      { "stat": "protonsPerClick", "mode": "multiply", "perLevel": 1.5 }
+    ],
+    "valueLabel": "protons per hit"
+  },
+  {
+    "id": "activePointMultiplier",
+    "name": "active point multiplier",
+    "description": "x1.1 active points.",
+    "maxLevel": 3,
+    "requires": [ "drawLines", "extraActivePoints" ],
+    "costs": {
+      "electrons": { "base": 4000, "growth": 3 },
+      "neutrons": { "base": 600, "growth": 3 }
+    },
+    "effects": [
+      { "stat": "activePointCount", "mode": "multiply", "perLevel": 1.1 }
+    ],
+    "valueLabel": "active points"
+  },
+  {
+    "id": "electronExponent",
+    "name": "electron exponent",
+    "description": "electrons per hit ^1.02.",
+    "maxLevel": 3,
+    "requires": [ "comboExponent" ],
+    "costs": {
+      "neutrons": { "base": 20000000, "growth": 10 },
+      "protons": { "base": 5000000, "growth": 10 }
+    },
+    "effects": [
+      { "stat": "electronsPerClick", "mode": "power", "perLevel": 1.02 }
+    ],
+    "valueLabel": "electrons per hit"
+  },
+  {
+    "id": "neutronExponent",
+    "name": "neutron exponent",
+    "description": "neutrons per hit ^1.02.",
+    "maxLevel": 3,
+    "requires": [ "comboExponent", "neutronMultiplier" ],
+    "costs": {
+      "protons": { "base": 10000000, "growth": 10 }
+    },
+    "effects": [
+      { "stat": "neutronsPerClick", "mode": "power", "perLevel": 1.02 }
+    ],
+    "valueLabel": "neutrons per hit"
+  }
+]

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "neutronsFromGridSize",
+    "name": "neutrons from grid size",
+    "description": "+0.1 neutrons per hit for each row of the grid.",
+    "maxLevel": 5,
+    "requires": [ "neutronEnabler" ],
+    "costs": {
+      "neutrons": { "base": 80, "growth": 2.5 }
+    },
+    "effects": [
+      { "stat": "neutronsPerClick", "mode": "add", "perLevel": 0.1, "source": "gridSize" }
+    ],
+    "valueLabel": "neutrons per hit"
+  },
+  {
+    "id": "protonsFromNeutrons",
+    "name": "protons from neutrons",
+    "description": "protons per hit x(1 + 0.05 per digit of your neutrons).",
+    "maxLevel": 5,
+    "requires": [ "drawLines", "protonEnabler" ],
+    "costs": {
+      "protons": { "base": 600, "growth": 3 }
+    },
+    "effects": [
+      { "stat": "protonsPerClick", "mode": "multiply", "perLevel": 0.05, "source": "neutrons", "transform": "log10" }
+    ],
+    "valueLabel": "protons per hit"
+  },
+  {
+    "id": "electronsFromUpgradeLevels",
+    "name": "electrons from upgrade levels",
+    "description": "electrons per hit x(1 + 0.005 for every upgrade level you own).",
+    "maxLevel": 5,
+    "requires": [ "drawLines" ],
+    "costs": {
+      "electrons": { "base": 2500, "growth": 3 }
+    },
+    "effects": [
+      { "stat": "electronsPerClick", "mode": "multiply", "perLevel": 0.005, "source": "totalUpgradeLevels" }
+    ],
+    "valueLabel": "electrons per hit"
+  },
+  {
+    "id": "electronsFromActivePoints",
+    "name": "electrons from active points",
+    "description": "electrons per hit x(1 + 0.02 for every active point).",
+    "maxLevel": 5,
+    "requires": [ "drawLines", "extraActivePoints" ],
+    "costs": {
+      "electrons": { "base": 6000, "growth": 3 }
+    },
+    "effects": [
+      { "stat": "electronsPerClick", "mode": "multiply", "perLevel": 0.02, "source": "activePointCount" }
+    ],
+    "valueLabel": "electrons per hit"
+  }
+]

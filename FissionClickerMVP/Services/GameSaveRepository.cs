@@ -48,8 +48,8 @@ namespace FissionClickerMVP.Services
                 // a currency that no longer exists in the enum is just skipped
                 if (Enum.TryParse<Currency>(savedCurrency.Currency, true, out var currency))
                 {
-                    saveData.CurrencyAmounts[currency] =
-                        BigDouble.Normalize(savedCurrency.Mantissa, savedCurrency.Exponent);
+                    saveData.CurrencyAmounts[currency] = CurrencyMath.ToWhole(
+                        BigDouble.Normalize(savedCurrency.Mantissa, savedCurrency.Exponent));
                 }
             }
 
@@ -105,8 +105,10 @@ namespace FissionClickerMVP.Services
                     slot.Currencies.Add(savedCurrency);
                 }
 
-                savedCurrency.Mantissa = currencyEntry.Value.Mantissa;
-                savedCurrency.Exponent = currencyEntry.Value.Exponent;
+                // towhole turns nan into infinity, sqlite cannot store nan in a not null column
+                var amount = CurrencyMath.ToWhole(currencyEntry.Value);
+                savedCurrency.Mantissa = amount.Mantissa;
+                savedCurrency.Exponent = amount.Exponent;
             }
         }
 

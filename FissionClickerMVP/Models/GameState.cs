@@ -2,7 +2,7 @@ using BreakInfinity;
 
 namespace FissionClickerMVP.Models
 {
-    // everything that gets saved for a player (no database yet, it just lives in memory)
+    // the live game for a player, currencies and upgrade levels get saved to the database
     public class GameState
     {
         public Dictionary<Currency, BigDouble> CurrencyAmounts { get; } =
@@ -11,7 +11,10 @@ namespace FissionClickerMVP.Models
         public Dictionary<string, int> UpgradeLevels { get; } =
             new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
-        public List<GridPoint> ActivePoints { get; } = new List<GridPoint>();
+        public List<ActiveDot> ActivePoints { get; } = new List<ActiveDot>();
+
+        // combo reached in the last click, shown in the event bar
+        public BigDouble LastComboCount { get; set; } = BigDouble.One;
 
         public List<string> RecentEvents { get; } = new List<string>();
 

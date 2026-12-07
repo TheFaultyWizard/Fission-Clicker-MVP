@@ -27,7 +27,7 @@ namespace FissionClickerMVP.Services
             this.scoringService = scoringService;
 
             RecomputeStats();
-            FillActivePoints(null);
+            FillActivePoints(Array.Empty<GridPoint>());
         }
 
         public GameSnapshot GetSnapshot()
@@ -48,7 +48,7 @@ namespace FissionClickerMVP.Services
                 foreach (var currency in Enum.GetValues<Currency>())
                 {
                     gameState.CurrencyAmounts[currency] = saveData.CurrencyAmounts.TryGetValue(currency, out var amount)
-                        ? amount
+                        ? CurrencyMath.ToWhole(amount)
                         : BigDouble.Zero;
                 }
 
@@ -60,7 +60,7 @@ namespace FissionClickerMVP.Services
 
                 gameState.ActivePoints.Clear();
                 RecomputeStats();
-                FillActivePoints(null);
+                FillActivePoints(Array.Empty<GridPoint>());
                 hasUnsavedChanges = false;
             }
         }
@@ -101,77 +101,139 @@ namespace FissionClickerMVP.Services
             }
         }
 
-        // ---------- actions ----------
+        // ---------- clicking ----------
 
-        // call with stateLock held
-        
+        // one click is one phase: hit dots, draw lines, build combo, then pay out once and refill the dots
         public GameSnapshot ClickCell(GridPoint clickedPoint)
         {
             lock (stateLock)
             {
-                var hitIndex = gameState.ActivePoints.IndexOf(clickedPoint);
+                var startDot = FindDot(clickedPoint);
 
                 // clicking an empty cell does nothing
-                if (!(hitIndex >= 0))
+                if (startDot == null)
                 {
                     return BuildSnapshot();
                 }
 
-                List<GridPoint> points = new List<GridPoint>();
-                if (currentStats.Get(StatIds.LinesDrawn) == 0)
-                {
-                    points.Add(clickedPoint);
-                }
-                else
-                {
-                    points = LinePoints(clickedPoint);
-                }
+                var phase = RunClickPhase(startDot.Value);
+                PayOutPhase(phase);
 
-                foreach (var point in points)
-                {
-                    ActivateCell(point);
-                }
+                // dots only refresh once the whole phase is done
+                gameState.ActivePoints.RemoveAll(dot => phase.WasHit(dot.Point));
+                FillActivePoints(phase.HitPoints);
 
-                return BuildSnapshot();
+                // currency based upgrades scale with the new amounts
+                RecomputeStats();
+                hasUnsavedChanges = true;
+
+                var snapshot = BuildSnapshot();
+                snapshot.TriggeredLines = phase.Lines;
+                return snapshot;
             }
         }
-        public void ActivateCell(GridPoint clickedPoint)
-        {
-            var hitIndex = gameState.ActivePoints.IndexOf(clickedPoint);
 
-            // clicking an empty cell does nothing
-            if (!(hitIndex >= 0))
+        // lines upgrade (lines and combo are one upgrade): the clicked dot draws a line to a random edge,
+        // the first dot the line reaches is hit, adds combo, and draws its own line, until a line reaches no dot
+        private ClickPhase RunClickPhase(ActiveDot startDot)
+        {
+            var phase = new ClickPhase { ComboCount = currentStats.Get(StatIds.Combo) };
+            phase.Hit(startDot);
+
+            if (currentStats.Get(StatIds.LinesDrawn) <= BigDouble.Zero)
             {
-                return;
+                return phase;
             }
 
-            var rewards = scoringService.CalculateClickReward(
-                currentStats,
-                gameState.CurrencyAmounts[Currency.Electrons]);
+            var currentPoint = startDot.Point;
+
+            // every pass hits a new dot or stops, so this always ends
+            while (true)
+            {
+                var line = LinePoints(currentPoint);
+                phase.Lines.Add(line);
+
+                var reachedDot = line
+                    .Skip(1)
+                    .Select(FindDot)
+                    .FirstOrDefault(dot => dot.HasValue && !phase.WasHit(dot.Value.Point));
+
+                if (reachedDot == null)
+                {
+                    break;
+                }
+
+                var nextDot = reachedDot.Value;
+                phase.Hit(nextDot);
+                phase.ComboCount = phase.ComboCount + currentStats.Get(StatIds.ComboPerHit);
+
+                if (nextDot.Type == DotType.Blue)
+                {
+                    phase.ComboCount = phase.ComboCount + currentStats.Get(StatIds.BlueDotCombo);
+                }
+
+                currentPoint = nextDot.Point;
+            }
+
+            return phase;
+        }
+
+        // all hits are added up first, then the violet dots and the combo are applied to the total
+        private void PayOutPhase(ClickPhase phase)
+        {
+            var otherDotCount = gameState.ActivePoints.Count - 1;
+            var phaseTotals = new Dictionary<Currency, BigDouble>();
+
+            foreach (var dot in phase.HitDots)
+            {
+                var hitRewards = scoringService.CalculateHitReward(currentStats, dot.Type, otherDotCount);
+
+                foreach (var rewardEntry in hitRewards)
+                {
+                    phaseTotals[rewardEntry.Key] = phaseTotals.TryGetValue(rewardEntry.Key, out var total)
+                        ? total + rewardEntry.Value
+                        : rewardEntry.Value;
+                }
+            }
+
+            var violetHits = phase.HitDots.Count(dot => dot.Type == DotType.Violet);
+            var finalRewards = scoringService.FinishPhase(currentStats, phaseTotals, phase.ComboCount, violetHits);
             var rewardTexts = new List<string>();
 
-            foreach (var rewardEntry in rewards.OrderBy(entry => entry.Key))
+            foreach (var rewardEntry in finalRewards.OrderBy(entry => entry.Key))
             {
                 gameState.CurrencyAmounts[rewardEntry.Key] =
                     gameState.CurrencyAmounts[rewardEntry.Key] + rewardEntry.Value;
 
-                rewardTexts.Add(
-                    $"+{NumberFormatter.Format(rewardEntry.Value)} {CurrencyGroups.GetLabel(rewardEntry.Key)}");
+                rewardTexts.Add($"+{NumberFormatter.Format(rewardEntry.Value)} {CurrencyGroups.GetLabel(rewardEntry.Key)}");
             }
 
-            gameState.ActivePoints.RemoveAt(hitIndex);
-            FillActivePoints(clickedPoint);
-            hasUnsavedChanges = true;
+            gameState.LastComboCount = phase.ComboCount;
 
             if (rewardTexts.Count > 0)
             {
-                AddRecentEvent(string.Join(", ", rewardTexts));
+                var hitText = phase.HitDots.Count == 1 ? "1 hit" : $"{phase.HitDots.Count} hits";
+                AddRecentEvent($"{hitText}, {BuildComboText(phase.ComboCount)}: {string.Join(", ", rewardTexts)}");
             }
         }
-        
-        public List<GridPoint> LinePoints(GridPoint startPoint)
+
+        private ActiveDot? FindDot(GridPoint point)
         {
-            GridPoint endPoint = RandomEdgePoint();
+            foreach (var dot in gameState.ActivePoints)
+            {
+                if (dot.Point == point)
+                {
+                    return dot;
+                }
+            }
+
+            return null;
+        }
+
+        // bresenham line from the start point to a random edge cell, the start point is always first
+        private List<GridPoint> LinePoints(GridPoint startPoint)
+        {
+            GridPoint endPoint = RandomEdgePoint(startPoint);
             
             int x0 = startPoint.Column;
             int y0 = startPoint.Row;
@@ -219,31 +281,39 @@ namespace FissionClickerMVP.Services
             return points;
         }
 
-        public GridPoint RandomEdgePoint()
+        // any cell on the outer ring of the grid (rows and columns 0 to gridsize - 1), never the start point itself
+        private GridPoint RandomEdgePoint(GridPoint startPoint)
         {
-            var gridSize = GetGridSize();
-            List<GridPoint> points = new List<GridPoint>();
-            
-            points.Add(new GridPoint(0, 0));
-            points.Add(new GridPoint(gridSize, gridSize));
-            for (int i = 1; i < gridSize; i++)
+            var lastIndex = GetGridSize() - 1;
+            var edgePoints = new HashSet<GridPoint>();
+
+            for (int i = 0; i <= lastIndex; i++)
             {
-                points.Add(new GridPoint(i, 1));
-                points.Add(new GridPoint(1, i));
-                points.Add(new GridPoint(i, gridSize));
-                points.Add(new GridPoint(gridSize, i));
+                edgePoints.Add(new GridPoint(i, 0));
+                edgePoints.Add(new GridPoint(i, lastIndex));
+                edgePoints.Add(new GridPoint(0, i));
+                edgePoints.Add(new GridPoint(lastIndex, i));
             }
-            var rand = new Random();
-            return points[rand.Next(points.Count)];
+
+            edgePoints.Remove(startPoint);
+
+            if (edgePoints.Count == 0)
+            {
+                return startPoint;
+            }
+
+            return edgePoints.ElementAt(random.Next(edgePoints.Count));
         }
-        
+
+        // ---------- buying ----------
+
         public GameSnapshot BuyUpgrade(string upgradeId)
         {
             lock (stateLock)
             {
                 var definition = upgradeLibrary.Find(upgradeId);
 
-                if (definition != null)
+                if (definition != null && IsUnlocked(definition))
                 {
                     var currentLevel = gameState.GetUpgradeLevel(definition.Id);
                     var costs = definition.GetCostsAtLevel(currentLevel);
@@ -253,20 +323,26 @@ namespace FissionClickerMVP.Services
                         foreach (var costEntry in costs)
                         {
                             gameState.CurrencyAmounts[costEntry.Key] =
-                                gameState.CurrencyAmounts[costEntry.Key] - costEntry.Value;
+                                CurrencyMath.Spend(gameState.CurrencyAmounts[costEntry.Key], costEntry.Value);
                         }
 
                         gameState.UpgradeLevels[definition.Id] = currentLevel + 1;
                         hasUnsavedChanges = true;
 
                         RecomputeStats();
-                        FillActivePoints(null);
+                        FillActivePoints(Array.Empty<GridPoint>());
                         AddRecentEvent($"bought {definition.Name.ToLowerInvariant()} (level {currentLevel + 1})");
                     }
                 }
 
                 return BuildSnapshot();
             }
+        }
+
+        // every upgrade in "requires" has to be owned first
+        private bool IsUnlocked(UpgradeDefinition definition)
+        {
+            return definition.Requires.All(requiredId => gameState.GetUpgradeLevel(requiredId) > 0);
         }
 
         private bool CanAfford(Dictionary<Currency, BigDouble> costs)
@@ -282,10 +358,18 @@ namespace FissionClickerMVP.Services
             return true;
         }
 
+        // ---------- stats and dots ----------
+
         private void RecomputeStats()
         {
-            currentStats = StatCalculator.Compute(upgradeLibrary.Definitions, gameState.UpgradeLevels);
+            currentStats = ComputeStats(gameState.UpgradeLevels);
             valueTextCache.Clear();
+        }
+
+        private StatBlock ComputeStats(IReadOnlyDictionary<string, int> upgradeLevels)
+        {
+            var sources = new ScalingSources(gameState.CurrencyAmounts, upgradeLevels);
+            return StatCalculator.Compute(upgradeLibrary.Definitions, upgradeLevels, sources);
         }
 
         private void AddRecentEvent(string eventText)
@@ -303,13 +387,14 @@ namespace FissionClickerMVP.Services
             return ConvertStatToInt(currentStats.Get(StatIds.GridSize), 1, MaxGridSize);
         }
 
-        // keeps the active points matching the grid size and the active point count
-        private void FillActivePoints(GridPoint? pointToAvoid)
+        // keeps the active dots matching the grid size and the active point count
+        // new dots avoid the cells just hit if there is room elsewhere
+        private void FillActivePoints(IReadOnlyCollection<GridPoint> pointsToAvoid)
         {
             var gridSize = GetGridSize();
             var cellCount = gridSize * gridSize;
 
-            gameState.ActivePoints.RemoveAll(point => point.Column >= gridSize || point.Row >= gridSize);
+            gameState.ActivePoints.RemoveAll(dot => dot.Point.Column >= gridSize || dot.Point.Row >= gridSize);
 
             var targetCount = ConvertStatToInt(currentStats.Get(StatIds.ActivePointCount), 1, cellCount);
 
@@ -318,25 +403,45 @@ namespace FissionClickerMVP.Services
                 gameState.ActivePoints.RemoveRange(targetCount, gameState.ActivePoints.Count - targetCount);
             }
 
-            // only avoid the old spot if there is definitely another free cell to use
-            var canAvoidPoint = pointToAvoid.HasValue && cellCount > targetCount;
+            // only avoid the old spots if there are definitely enough other free cells
+            var canAvoidPoints = cellCount - pointsToAvoid.Count >= targetCount;
 
             while (gameState.ActivePoints.Count < targetCount)
             {
                 var candidatePoint = new GridPoint(random.Next(gridSize), random.Next(gridSize));
 
-                if (gameState.ActivePoints.Contains(candidatePoint))
+                if (FindDot(candidatePoint) != null)
                 {
                     continue;
                 }
 
-                if (canAvoidPoint && candidatePoint == pointToAvoid!.Value)
+                if (canAvoidPoints && pointsToAvoid.Contains(candidatePoint))
                 {
                     continue;
                 }
 
-                gameState.ActivePoints.Add(candidatePoint);
+                gameState.ActivePoints.Add(new ActiveDot(candidatePoint, RollDotType()));
             }
+        }
+
+        // each special colour gets its own slice of 0 to 1, anything left over is a normal dot
+        private DotType RollDotType()
+        {
+            var roll = random.NextDouble();
+
+            foreach (var (type, chanceStat) in DotTypes.SpawnChances)
+            {
+                var chance = Math.Clamp(currentStats.Get(chanceStat).ToDouble(), 0, 1);
+
+                if (roll < chance)
+                {
+                    return type;
+                }
+
+                roll -= chance;
+            }
+
+            return DotType.Normal;
         }
 
         private static int ConvertStatToInt(BigDouble value, int minimum, int maximum)
@@ -351,6 +456,14 @@ namespace FissionClickerMVP.Services
             return (int)Math.Clamp(Math.Floor(asDouble), minimum, maximum);
         }
 
+        // ---------- snapshot ----------
+
+        private string BuildComboText(BigDouble comboCount)
+        {
+            var symbol = OperationTiers.GetComboSymbol(ScoringService.GetComboOperation(currentStats));
+            return $"combo {symbol}{NumberFormatter.Format(comboCount)}";
+        }
+
         private GameSnapshot BuildSnapshot()
         {
             if (!gameState.AntiCurrencyUnlocked)
@@ -362,11 +475,18 @@ namespace FissionClickerMVP.Services
             var snapshot = new GameSnapshot
             {
                 GridSize = GetGridSize(),
-                ActivePoints = new List<GridPoint>(gameState.ActivePoints),
+                ActivePoints = gameState.ActivePoints
+                    .Select(dot => new ActiveDotView
+                    {
+                        Column = dot.Point.Column,
+                        Row = dot.Point.Row,
+                        Type = DotTypes.GetLabel(dot.Type)
+                    })
+                    .ToList(),
                 NormalCurrencies = BuildCurrencyViews(CurrencyGroups.Normal),
                 AntiCurrencies = BuildCurrencyViews(CurrencyGroups.Anti),
                 ShowAntiCurrencies = gameState.AntiCurrencyUnlocked,
-                ComboText = "combo x" + NumberFormatter.Format(currentStats.Get(StatIds.Combo)),
+                ComboText = BuildComboText(gameState.LastComboCount),
                 RecentEvents = new List<string>(gameState.RecentEvents),
                 Upgrades = BuildUpgradeCards()
             };
@@ -393,7 +513,7 @@ namespace FissionClickerMVP.Services
         }
 
         // cheapest first, cards that need a higher tier currency (electron < neutron < proton...) come later
-        // inside a tier it goes by the total amount asked for
+        // inside a tier it goes by the total amount asked for, locked and maxed upgrades are hidden
         private List<UpgradeCardView> BuildUpgradeCards()
         {
             var sortableCards = new List<SortableUpgradeCard>();
@@ -402,7 +522,7 @@ namespace FissionClickerMVP.Services
             {
                 var currentLevel = gameState.GetUpgradeLevel(definition.Id);
 
-                if (definition.IsMaxedAt(currentLevel))
+                if (definition.IsMaxedAt(currentLevel) || !IsUnlocked(definition))
                 {
                     continue;
                 }
@@ -480,7 +600,7 @@ namespace FissionClickerMVP.Services
                 var levelsAfterBuying = new Dictionary<string, int>(gameState.UpgradeLevels, StringComparer.OrdinalIgnoreCase);
                 levelsAfterBuying[definition.Id] = currentLevel + 1;
 
-                var statsAfterBuying = StatCalculator.Compute(upgradeLibrary.Definitions, levelsAfterBuying);
+                var statsAfterBuying = ComputeStats(levelsAfterBuying);
                 var label = definition.ValueLabel ?? statId;
 
                 valueText = $"{NumberFormatter.Format(currentStats.Get(statId))} \u2192 " +

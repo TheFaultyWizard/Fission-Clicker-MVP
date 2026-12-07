@@ -1,6 +1,4 @@
-using BreakInfinity;
 using FissionClickerMVP.Models;
-using FissionClickerMVP.Services;
 
 namespace FissionClickerMVP.Upgrades
 {
@@ -9,7 +7,10 @@ namespace FissionClickerMVP.Upgrades
     // then put "handler": "someid" on an upgrade in any json file in this folder
     //
     // apply runs every time stats are rebuilt, and only if the upgrade is owned (level 1 or more)
-    // change stats through context.stats (addflat, addmultiplier, setoverride) and never touch the game state directly
+    // change stats through context.stats (addflat, addmultiplier, addpower, setoverride) and never touch the game state directly
+    // context.sources.resolve("neutrons", context.stats) reads a currency, "totalUpgradeLevels" or a stat for cross-scaling
+    //
+    // most upgrades do not need c# at all: json effects cover add, multiply, power, set and scaling with a "source"
 
     [UpgradeHandler("expandedGrid")]
     public class ExpandedGridHandler : IUpgradeHandler
@@ -18,24 +19,6 @@ namespace FissionClickerMVP.Upgrades
         {
             // each level adds one row and one column, so level 1 turns 5x5 into 6x6
             context.Stats.AddFlat(StatIds.GridSize, context.Level);
-        }
-    }
-
-    [UpgradeHandler("electronPercentBooster")]
-    public class ElectronPercentHandler : IUpgradeHandler
-    {
-        public void Apply(UpgradeApplyContext context)
-        {
-            var tierScales = Enumerable.Repeat(
-                BigDouble.Parse("0.003"),
-                context.Level)
-                .ToArray();
-
-            ScoringService.AddSpecialUpgrade(
-                "electronPercentBooster",
-                "if (currency == Currency.Electrons) " +
-                "num += currentElectrons * tierScale;",
-                tierScales);
         }
     }
 }

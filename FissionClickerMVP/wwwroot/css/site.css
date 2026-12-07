@@ -125,9 +125,27 @@ html, body {
     background: #2c2c34;
 }
 
-/* an active cell shows a dot, sized as a percent of the cell so it shrinks with the grid */
+/* an active cell shows a dot, sized as a percent of the cell so it shrinks with the grid
+   the colour comes from --dot-color, set per dot type below */
 .cell.active {
-    background: radial-gradient(circle, #33ccbb 0, #33ccbb 28%, #000000 34%);
+    --dot-color: #33ccbb;
+    background: radial-gradient(circle, var(--dot-color) 0, var(--dot-color) 28%, #000000 34%);
+}
+
+.cell.dot-gold {
+    --dot-color: #e8c04a;
+}
+
+.cell.dot-red {
+    --dot-color: #e0525a;
+}
+
+.cell.dot-blue {
+    --dot-color: #4a8cff;
+}
+
+.cell.dot-violet {
+    --dot-color: #b06cff;
 }
 
 .cell.active:active,

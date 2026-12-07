@@ -14,17 +14,24 @@ namespace FissionClickerMVP.Models
         {
             var scaledCost = Base * BigDouble.Pow(Growth, (double)currentLevel);
             var linearCost = AdditivePerLevel * (double)currentLevel;
-            return BigDouble.Floor(scaledCost + linearCost);
+            return CurrencyMath.ToWhole(scaledCost + linearCost);
         }
     }
 
-    // one simple stat change, mode is "add", "multiply" or "set"
-    // add: perlevel * level, multiply: perlevel ^ level, set: perlevel (while level > 0)
+    // one stat change, mode is "add", "multiply", "power" or "set"
+    // without a source:
+    //   add: + perlevel * level, multiply: x perlevel ^ level, power: ^ perlevel ^ level, set: perlevel
+    // with a source (cross-scaling), amount = perlevel * level * transform(source value):
+    //   add: + amount, multiply: x (1 + amount), power: ^ (1 + amount), set: amount
+    // source is a currency name, "totalUpgradeLevels" or a stat id, transform is "none", "log10" or "sqrt"
     public class UpgradeEffect
     {
         public string Stat { get; set; } = "";
         public string Mode { get; set; } = "add";
         public BigDouble PerLevel { get; set; } = BigDouble.One;
+
+        public string? Source { get; set; }
+        public string Transform { get; set; } = "none";
     }
 
     public class UpgradeDefinition
@@ -40,6 +47,16 @@ namespace FissionClickerMVP.Models
         public Dictionary<string, CostFormula> Costs { get; set; } = new Dictionary<string, CostFormula>();
 
         public List<UpgradeEffect> Effects { get; set; } = new List<UpgradeEffect>();
+
+        // optional, ids of upgrades that must be owned before this one shows up
+        public List<string> Requires { get; set; } = new List<string>();
+
+        // optional, the operation level this upgrade works at when its effects don't show it
+        // (dots, handlers, scripts): "add", "multiply" or "power", see operationtier.cs
+        public string? Operation { get; set; }
+
+        // optional, only on the combo upgrade that brings in a new operation level: "multiply" or "power"
+        public string? UnlocksOperation { get; set; }
 
         // optional, id of a c# handler class
         public string? Handler { get; set; }
@@ -60,6 +77,13 @@ namespace FissionClickerMVP.Models
 
         [JsonIgnore]
         public Action<UpgradeApplyContext>? CompiledScript { get; set; }
+
+        // the highest of "operation" and every effect's mode
+        [JsonIgnore]
+        public OperationTier Tier { get; set; }
+
+        [JsonIgnore]
+        public OperationTier? UnlockedTier { get; set; }
 
         public bool IsMaxedAt(int level)
         {
