@@ -38,7 +38,6 @@ namespace FissionClickerMVP.Services
             }
         }
 
-        // ---------- saving ----------
 
         // replaces the currencies and upgrade levels with ones from the database
         public void LoadSave(GameSaveData saveData)
@@ -101,7 +100,6 @@ namespace FissionClickerMVP.Services
             }
         }
 
-        // ---------- clicking ----------
 
         // one click is one phase: hit dots, draw lines, build combo, then pay out once and refill the dots
         public GameSnapshot ClickCell(GridPoint clickedPoint)
