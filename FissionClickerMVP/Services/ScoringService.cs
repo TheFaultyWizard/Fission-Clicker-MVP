@@ -39,8 +39,7 @@ namespace FissionClickerMVP.Services
             return rewards;
         }
 
-        // the phase total (all hits added together) * violet multiplier, then the combo operation,
-        // then rounded down to a whole amount (currencies are always whole)
+        // the phase total (all hits added together) * violet multiplier, then the combo operation
         public Dictionary<Currency, BigDouble> FinishPhase(
             StatBlock stats,
             Dictionary<Currency, BigDouble> phaseTotals,
