@@ -26,6 +26,7 @@ namespace FissionClickerMVP.Controllers
             GridPoint point = new GridPoint(request.Column, request.Row);
             return Json(gameService.ClickCell(point));
         }
+        
 
         [HttpPost]
         public IActionResult Buy([FromBody] BuyRequest request)

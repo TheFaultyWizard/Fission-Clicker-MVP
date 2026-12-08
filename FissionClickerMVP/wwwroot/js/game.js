@@ -192,6 +192,7 @@
 
     // a cell hit twice in a row restarts its flash instead of being cut short by the first timer
     function flashCell(cellElement) {
+        playSound('pop.mp3');
         clearTimeout(cellElement.flashTimer);
         cellElement.classList.add("flash");
         cellElement.flashTimer = setTimeout(function () {
